@@ -30,7 +30,7 @@ namespace QuickSell
 
         public static double AvgPricePercent = 100;
 
-        public static string TraderSellKey = "B";
+        public static string TraderSellKey = "M";
         public static string FleaSellKey = "N";
 
         public static bool IgnoreFleaCapacity = false;

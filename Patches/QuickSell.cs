@@ -33,13 +33,13 @@ namespace QuickSell.Patches
         {
             return ClientAppUtils.GetMainApp();
         }
-        private static MainMenuController GetMainMenu()
+        private static MainMenuControllerClass GetMainMenu()
         {
-           return (MainMenuController) typeof(TarkovApplication).GetField("mainMenuController", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(GetApp());
+           return (MainMenuControllerClass) typeof(TarkovApplication).GetField("_menuOperation", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(GetApp());
         }
         private static ISession GetSession()
         {
-            return (ISession)typeof(MainMenuController).GetField("iSession", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(GetMainMenu());
+            return (ISession)typeof(MainMenuControllerClass).GetField("iSession", BindingFlags.Public | BindingFlags.Instance).GetValue(GetMainMenu());
         }
 
         protected override MethodBase GetTargetMethod()
@@ -50,7 +50,7 @@ namespace QuickSell.Patches
         [PatchPrefix]
         private static void Prefix(ItemInfoInteractionsAbstractClass<EItemInfoButton> contextInteractions, IReadOnlyDictionary<EItemInfoButton, string> names, Item item)
         {
-            if (contextInteractions is not GClass3402 gclass) return;
+            if (contextInteractions is not GClass3468 gclass) return;
 
             if (item == null)
             {
@@ -98,7 +98,7 @@ namespace QuickSell.Patches
                 
                 Utils.SendNotification(string.Format("Profit: {0}", price));
 
-                ITraderInteractions interactions = (ITraderInteractions) typeof(TraderClass).GetField("iTraderInteractions", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(bestTrader);
+                ITraderInteractions interactions = (ITraderInteractions) typeof(TraderClass).GetField("iTraderInteractions", BindingFlags.Public | BindingFlags.Instance).GetValue(bestTrader);
                 interactions.ConfirmSell(bestTrader.Id, [new EFT.Trading.TradingItemReference { Item = item, Count = item.StackObjectsCount }], price, new Callback(PlaySellSound));
 
             }
@@ -116,13 +116,13 @@ namespace QuickSell.Patches
             try
             {
                 var tradingScreen = Singleton<MenuUI>.Instance.TradingScreen;
-                if (tradingScreen == null) Utils.SendError("Counldnt Load tradingScreen");
+                if (tradingScreen == null) Utils.SendError("Could not load tradingScreen");
 
                 var session = GetSession();
-                if (session == null) Utils.SendError("Counldnt Load session");
+                if (session == null) Utils.SendError("Could not load session");
 
                 var inventoryControllerClass = GetMainMenu().InventoryController;
-                if (inventoryControllerClass == null) Utils.SendError("Counldnt Load inventoryControllerClass");
+                if (inventoryControllerClass == null) Utils.SendError("Could not load inventoryControllerClass");
 
                 var ragFairClass = GetSession().RagFair;
                 if (!ragFairClass.Available)
@@ -164,9 +164,9 @@ namespace QuickSell.Patches
             {
                 try
                 {
-                    List<GClass2059> list =
+                    List<GClass2102> list =
                     [
-                        new GClass2059 { _tpl = GClass2867.GetCurrencyId(ECurrencyType.RUB), count = Math.Ceiling(result.avg/100.0*Plugin.AvgPricePercent), onlyFunctional = true },
+                        new GClass2102 { _tpl = GClass2934.GetCurrencyId(ECurrencyType.RUB), count = Math.Ceiling(result.avg/100.0*Plugin.AvgPricePercent), onlyFunctional = true },
                     ];
 
                     
@@ -194,7 +194,7 @@ namespace QuickSell.Patches
 
             }
 
-            var supplyData_0 = (SupplyData)typeof(TraderClass).GetField("supplyData_0", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(traders.First());
+            var supplyData_0 = (SupplyData)typeof(TraderClass).GetField("supplyData_0", BindingFlags.Public | BindingFlags.Instance).GetValue(traders.First());
             if (supplyData_0 == null)
             {
                 forceReloadTraders();
@@ -231,7 +231,7 @@ namespace QuickSell.Patches
         }
         private static void forceReloadTraders()
         {        
-            traders = GetSession().Traders.Where(new Func<TraderClass, bool>(MainMenuController.Class1378.class1378_0.method_3)).ToArray<TraderClass>();
+            traders = GetSession().Traders.Where(new Func<TraderClass, bool>(MainMenuControllerClass.Class1394.class1394_0.method_4)).ToArray<TraderClass>();
         }
 
         public static void UIFixesHandler(Action<Item> callback, Item item)
