@@ -20,6 +20,7 @@ using SPT.Reflection.Utils;
 
 using UIFixesInterop;
 using EFT.Hideout;
+using System.Diagnostics;
 
 namespace QuickSell.Patches
 {
@@ -164,13 +165,20 @@ namespace QuickSell.Patches
             {
                 try
                 {
+                    var itemSoldFor = Math.Ceiling(result.avg / 100.0 * Plugin.AvgPricePercent);
                     List<GClass2102> list =
                     [
-                        new GClass2102 { _tpl = GClass2934.GetCurrencyId(ECurrencyType.RUB), count = Math.Ceiling(result.avg/100.0*Plugin.AvgPricePercent), onlyFunctional = true },
+                        new GClass2102 { _tpl = GClass2934.GetCurrencyId(ECurrencyType.RUB), count = itemSoldFor, onlyFunctional = true },
                     ];
 
-                    
-
+                    if (item.StackObjectsCount > 1)
+                    {
+                        var totalProfit = itemSoldFor * item.StackObjectsCount;
+                        Utils.SendNotification(string.Format("Profit: {0} - Per Item Profit: {1}", totalProfit, itemSoldFor));
+                    } else
+                    {
+                        Utils.SendNotification(string.Format("Profit: {0}", itemSoldFor));
+                    }
                     session.RagfairAddOffer(false, [item.Id], [.. list], new Callback(PlaySellSound));
 
                 }
