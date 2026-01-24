@@ -10,7 +10,8 @@ namespace QuickSell.Components;
 
 public class QuickSellComponent : MonoBehaviour
 {
-    private readonly Stopwatch _lastButtonPressed = new();
+    private readonly Stopwatch _lastButtonPressed = Stopwatch.StartNew();
+
     public void Update()
     {
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -55,6 +56,5 @@ public class QuickSellComponent : MonoBehaviour
             QuickSellController.UIFixesHandler(QuickSellController.SellTrader, item);
             _lastButtonPressed.Restart();
         }
-        
     }
 }
