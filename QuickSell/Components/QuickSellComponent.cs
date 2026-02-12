@@ -42,6 +42,7 @@ public class QuickSellComponent : MonoBehaviour
 
             QuickSellController.UIFixesHandler(QuickSellController.SellFlea, item);
             _lastButtonPressed.Restart();
+            GridItemHandler.HoveredItem = null;
             return;
         }
 
@@ -55,6 +56,7 @@ public class QuickSellComponent : MonoBehaviour
 
             QuickSellController.UIFixesHandler(QuickSellController.SellTrader, item);
             _lastButtonPressed.Restart();
+            GridItemHandler.HoveredItem = null;
         }
     }
 }

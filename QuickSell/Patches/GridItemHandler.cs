@@ -7,7 +7,7 @@ namespace QuickSell.Patches;
 
 public class GridItemHandler
 {
-    public static Item HoveredItem { get; private set; }
+    public static Item HoveredItem { get; set; }
 
     public class GridItemOnPointerExitPatch : ModulePatch
     {
