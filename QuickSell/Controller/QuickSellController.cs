@@ -88,10 +88,8 @@ public static class QuickSellController
             return;
         }
 
-        var maxOffers = ragFairClass.GetMaxOffersCount(ragFairClass.MyRating);
-        var currentOffers = ragFairClass.MyOffersCount;
-
-        if (!QuickSell.IgnoreFleaCapacity.Value && currentOffers >= maxOffers)
+        if (!QuickSell.IgnoreFleaCapacity.Value &&
+            (ragFairClass.MyOffersCount /*currentOffers*/ >= ragFairClass.GetMaxOffersCount(ragFairClass.MyRating) /*maxOffers*/))
         {
             CommonUtils.SendError("You have reached the maximum number of offers");
             return;
