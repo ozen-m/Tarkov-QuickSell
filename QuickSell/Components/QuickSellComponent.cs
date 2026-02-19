@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Threading.Tasks;
 using Comfort.Common;
 using EFT.InventoryLogic;
 using EFT.UI;
@@ -12,8 +13,16 @@ public class QuickSellComponent : MonoBehaviour
 {
     private readonly Stopwatch _lastButtonPressed = Stopwatch.StartNew();
 
+    private Task _currentTask;
+    private bool IsSelling => !_currentTask?.IsCompleted ?? false;
+
     public void Update()
     {
+        if (IsSelling)
+        {
+            return;
+        }
+
 #pragma warning disable CS0618 // Type or member is obsolete
         if (GClass2340.InRaid)
         {
@@ -40,7 +49,7 @@ public class QuickSellComponent : MonoBehaviour
                 return;
             }
 
-            QuickSellController.UIFixesHandler(QuickSellController.SellFlea, item);
+            _currentTask = QuickSellController.UIFixesHandlerAsync(QuickSellController.SellFleaAsync, item);
             _lastButtonPressed.Restart();
             GridItemHandler.HoveredItem = null;
             return;
@@ -54,7 +63,7 @@ public class QuickSellComponent : MonoBehaviour
                 return;
             }
 
-            QuickSellController.UIFixesHandler(QuickSellController.SellTrader, item);
+            _currentTask = QuickSellController.UIFixesHandlerAsync(QuickSellController.SellTraderAsync, item);
             _lastButtonPressed.Restart();
             GridItemHandler.HoveredItem = null;
         }

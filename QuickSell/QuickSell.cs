@@ -16,6 +16,7 @@ namespace QuickSell;
 // Original author: Tadikas
 [BepInPlugin("com.ozen.quicksell", "Quick Sell (Custom)", "2.0.0")]
 [BepInDependency("Tyfon.UIFixes", BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency("com.swiftxp.spt.showmethemoney", BepInDependency.DependencyFlags.SoftDependency)]
 public class QuickSell : BaseUnityPlugin
 {
     public static ManualLogSource LogSource;

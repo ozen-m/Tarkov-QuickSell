@@ -1,5 +1,4 @@
-﻿using EFT;
-using EFT.Communications;
+﻿using EFT.Communications;
 
 namespace QuickSell.Utils;
 
