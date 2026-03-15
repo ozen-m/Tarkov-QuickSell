@@ -35,57 +35,58 @@ public static class QuickSellController
         return MultiSelect.ApplyAsync(callback);
     }
 
-    public static Task SellTraderAsync(Item item)
+    private static readonly TradingItemReference[] _tradingItemRefArray = [new()];
+
+    public static async Task SellTraderAsync(Item item)
     {
         var bestTrader = SelectTrader(item, out var userItemPrice);
         if (bestTrader is null)
         {
             CommonUtils.SendError("Item cannot be sold traders");
-            return Task.CompletedTask;
+            return;
         }
 
-        var tcs = new TaskCompletionClass();
         var price = userItemPrice!.Value.Amount;
         var name = bestTrader.LocalizedName;
-        bestTrader.ITraderInteractions.ConfirmSell(bestTrader.Id, [new TradingItemReference { Item = item, Count = item.StackObjectsCount }], price, (result) =>
-        {
-            if (result.Succeed)
-            {
-                PlaySellSound();
-                CommonUtils.SendNotification($"Sold: {price} to {name}");
-            }
-            tcs.Complete();
-        });
+        _tradingItemRefArray[0] = new TradingItemReference { Item = item, Count = item.StackObjectsCount };
 
-        return tcs.Task;
+        var tcs = new TaskCompletionSource<IResult>();
+        bestTrader.ITraderInteractions.ConfirmSell(bestTrader.Id, _tradingItemRefArray, price, tcs.SetResult);
+
+        var sellResult = await tcs.Task;
+        if (sellResult.Succeed)
+        {
+            PlaySellSound();
+            CommonUtils.SendNotification($"Sold: {price:N0} to {name}");
+        }
     }
 
-    public static Task SellFleaAsync(Item item)
+    public static async Task SellFleaAsync(Item item)
     {
         if (Singleton<MenuUI>.Instance.TradingScreen == null)
         {
             CommonUtils.SendError("Could not load tradingScreen");
-            return Task.CompletedTask;
+            return;
         }
 
         var inventoryControllerClass = MainMenu.InventoryController;
         if (inventoryControllerClass == null)
         {
             CommonUtils.SendError("Could not load inventoryControllerClass");
-            return Task.CompletedTask;
+            return;
         }
 
         if (Session is null)
         {
             CommonUtils.SendNotification("Session is not available");
-            return Task.CompletedTask;
+            return;
         }
 
         var ragFairClass = Session.RagFair;
         if (!ragFairClass.Available)
         {
             CommonUtils.SendError("Flea market is not available");
-            return Task.CompletedTask;
+            return;
         }
 
         var lootItemClass = new CompoundItem[] { inventoryControllerClass.Inventory.Stash };
@@ -93,72 +94,76 @@ public static class QuickSellController
         if (!helper.HighlightedAtRagfair(item))
         {
             CommonUtils.SendError("Item cannot be sold on the flea");
-            return Task.CompletedTask;
+            return;
         }
 
         if (!QuickSell.IgnoreFleaCapacity.Value &&
             (ragFairClass.MyOffersCount /*currentOffers*/ >= ragFairClass.GetMaxOffersCount(ragFairClass.MyRating) /*maxOffers*/))
         {
             CommonUtils.SendError("You have reached the maximum number of offers");
-            return Task.CompletedTask;
+            return;
         }
 
-        var tcs = new TaskCompletionClass();
+        int itemSoldFor;
         var cachedFleaPrice = ShowMeTheMoneyInterop.GetItemPrice(item.TemplateId);
         if (cachedFleaPrice > 0d)
         {
             cachedFleaPrice *= ShowMeTheMoneyInterop.GetItemQualityModifier(item);
-            PostOnFlea(item, (int)cachedFleaPrice, tcs);
+            itemSoldFor = (int)cachedFleaPrice;
         }
         else
         {
-            ragFairClass.GetMarketPrices(item.StringTemplateId, (prices) => OnReceivePrice(item, prices, tcs));
+            var tcs = new TaskCompletionSource<ItemMarketPrices>();
+            ragFairClass.GetMarketPrices(item.StringTemplateId, tcs.SetResult);
+
+            var prices = await tcs.Task;
+            itemSoldFor = QuickSell.FleaOfferValue.Value switch
+            {
+                QuickSell.FleaOffer.Min => (int)(prices.min),
+                QuickSell.FleaOffer.Ave => (int)(prices.avg * QuickSell.PriceModifier.Value),
+                _ => throw new InvalidEnumArgumentException($"{QuickSell.FleaOfferValue.Value.ToString()} is invalid!")
+            };
         }
 
+        var postResult = await PostOnFleaAsync(item, itemSoldFor);
+        if (postResult.Succeed)
+        {
+            PlaySellSound();
+            var count = item.StackObjectsCount;
+            if (count > 1)
+            {
+                var totalSale = itemSoldFor * count;
+                CommonUtils.SendNotification($"Total Posted: {totalSale:N0} - {itemSoldFor:N0} x {count:N0}");
+            }
+            else
+            {
+                CommonUtils.SendNotification($"Posted: {itemSoldFor:N0}");
+            }
+        }
+    }
+
+    private static readonly string[] _itemIdsArray = [string.Empty];
+
+    private static readonly GClass2335[] _requirementsArray =
+    [
+        new()
+        {
+            _tpl = _roubleTpl,
+            onlyFunctional = true
+        }
+    ];
+
+    private static Task<IResult> PostOnFleaAsync(Item item, int itemSoldFor)
+    {
+        _itemIdsArray[0] = item.Id;
+        _requirementsArray[0].count = itemSoldFor;
+        var tcs = new TaskCompletionSource<IResult>();
+
+        Session.RagfairAddOffer(false, _itemIdsArray, _requirementsArray, tcs.SetResult);
         return tcs.Task;
     }
 
-    private static void OnReceivePrice(Item item, ItemMarketPrices prices, TaskCompletionClass tcs)
-    {
-        var itemSoldFor = QuickSell.FleaOfferValue.Value switch
-        {
-            QuickSell.FleaOffer.Min => (int)(prices.min),
-            QuickSell.FleaOffer.Ave => (int)(prices.avg * QuickSell.PriceModifier.Value),
-            _ => throw new InvalidEnumArgumentException($"{QuickSell.FleaOfferValue.Value.ToString()} is invalid!")
-        };
-
-        PostOnFlea(item, itemSoldFor, tcs);
-    }
-
-    private static void PostOnFlea(Item item, int itemSoldFor, TaskCompletionClass tcs)
-    {
-        GClass2335[] requirements =
-        [
-            new() { _tpl = GClass3130.GetCurrencyId(ECurrencyType.RUB), count = itemSoldFor, onlyFunctional = true },
-        ];
-
-        Session.RagfairAddOffer(false, [item.Id], requirements, (result) =>
-        {
-            if (result.Succeed)
-            {
-                PlaySellSound();
-                var count = item.StackObjectsCount;
-                if (count > 1)
-                {
-                    var totalProfit = itemSoldFor * count;
-                    CommonUtils.SendNotification($"Total Posted: {totalProfit:N0} - {itemSoldFor:N0} x {count:N0}");
-                }
-                else
-                {
-                    CommonUtils.SendNotification($"Posted: {itemSoldFor:N0}");
-                }
-            }
-
-            tcs.Complete();
-        });
-    }
-
-    // Returns Trader with best offer of null if unsellable
+    // Returns Trader with best offer or null if unsellable
     private static TraderClass SelectTrader(Item item, out TraderClass.GStruct300? bestOffer)
     {
         bestOffer = null;
