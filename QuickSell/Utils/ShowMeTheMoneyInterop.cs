@@ -57,7 +57,13 @@ public static class ShowMeTheMoneyInterop
         return _init.Value;
     }
 
-    public static double GetItemPrice(MongoID itemTemplate) => !Init() ? 0d : _fleaPrices().GetValueOrDefault(itemTemplate, 0d);
+    public static double GetItemPrice(MongoID itemTemplate)
+    {
+        return !Init() ? 0d : _fleaPrices().GetValueOrDefault(itemTemplate, 0d);
+    }
 
-    public static double GetItemQualityModifier(Item item) => !Init() ? 0d : _itemQualityModifier(item);
+    public static double GetItemQualityModifier(Item item)
+    {
+        return !Init() ? 0d : _itemQualityModifier(item);
+    }
 }

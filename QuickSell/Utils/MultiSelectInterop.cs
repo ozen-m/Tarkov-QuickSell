@@ -68,37 +68,35 @@ internal static class MultiSelect
             return _uiFixesLoaded.Value;
         }
 
-        var present =
-            Chainloader.PluginInfos.TryGetValue("com.tyfon.uifixes", out var pluginInfo)
-            || Chainloader.PluginInfos.TryGetValue("Tyfon.UIFixes", out pluginInfo); // TODO: Remove in 4.1.x
+        var present = Chainloader.PluginInfos.TryGetValue("com.tyfon.uifixes", out var pluginInfo);
         var correctVersion = present && pluginInfo.Metadata.Version >= _requiredVersion;
         _uiFixesLoaded = present && correctVersion;
 
         if (_uiFixesLoaded.Value)
         {
-            var multiSelectType = Type.GetType("UIFixes.MultiSelect, Tyfon.UIFixes");
-            var multiSelectControllerType = Type.GetType("UIFixes.MultiSelectController, Tyfon.UIFixes");
-            if (multiSelectType is not null && multiSelectControllerType is not null)
+            try
             {
+                var multiSelectControllerType = Type.GetType("UIFixes.MultiSelectController, Tyfon.UIFixes");
                 var getCountMethodInfo = AccessTools.Method(multiSelectControllerType, "GetCount");
                 _getCountMethod = AccessTools.MethodDelegate<Func<int>>(getCountMethodInfo);
                 var getItemsMethodInfo = AccessTools.Method(multiSelectControllerType, "GetItems");
                 _getItemsMethod = AccessTools.MethodDelegate<Func<IEnumerable<Item>>>(getItemsMethodInfo);
                 var applyMethodInfo = AccessTools.Method(multiSelectControllerType, "Apply");
                 _applyMethod = AccessTools.MethodDelegate<Func<Func<Item, Task>, ItemUiContext, Task>>(applyMethodInfo);
-                QuickSell.LogSource.LogInfo("UI Fixes interop loaded successfully");
+
+                L.Info("UI Fixes interop loaded successfully");
             }
-            else
+            catch (Exception ex)
             {
-                QuickSell.LogSource.LogError($"UI Fixes {pluginInfo!.Metadata.Version} is present but something went wrong");
+                L.Error($"UI Fixes {pluginInfo!.Metadata.Version} is present but something went wrong, interop will not work\n{ex}");
                 _uiFixesLoaded = false;
             }
         }
 
         if (present && !correctVersion)
         {
-            QuickSell.LogSource.LogWarning(
-                $"UI Fixes {pluginInfo.Metadata.Version} is present but {_requiredVersion} is required, interop will not work"
+            L.Warning(
+                $"UI Fixes {pluginInfo.Metadata.Version} is present but minimum version: {_requiredVersion} is required, interop will not work"
             );
         }
 

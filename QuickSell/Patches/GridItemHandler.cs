@@ -5,7 +5,7 @@ using SPT.Reflection.Patching;
 
 namespace QuickSell.Patches;
 
-public class GridItemHandler
+public static class GridItemHandler
 {
     public static Item HoveredItem { get; set; }
 

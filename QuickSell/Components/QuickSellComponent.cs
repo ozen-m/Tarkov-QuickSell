@@ -1,17 +1,16 @@
-﻿using System.Diagnostics;
-using System.Threading.Tasks;
-using Comfort.Common;
-using EFT.InventoryLogic;
-using EFT.UI;
+﻿using System.Threading.Tasks;
+using EFT;
 using QuickSell.Controller;
 using QuickSell.Patches;
+using QuickSell.Utils;
 using UnityEngine;
 
 namespace QuickSell.Components;
 
 public class QuickSellComponent : MonoBehaviour
 {
-    private readonly Stopwatch _lastButtonPressed = Stopwatch.StartNew();
+    private const float DebounceInterval = 0.15f;
+    private float _debounce = -1f;
 
     private Task _currentTask;
     private bool IsSelling => !_currentTask?.IsCompleted ?? false;
@@ -22,49 +21,39 @@ public class QuickSellComponent : MonoBehaviour
         {
             return;
         }
-
 #pragma warning disable CS0618 // Type or member is obsolete
-        if (GClass2340.InRaid)
+        if (InGameStatus.InRaid)
         {
             return;
         }
 #pragma warning restore CS0618 // Type or member is obsolete
-
-        if (Singleton<MenuUI>.Instantiated && Singleton<MenuUI>.Instance.HideoutAreaTransferItemsScreen.isActiveAndEnabled)
+        if (_debounce > Time.time)
         {
             return;
         }
 
-        if (_lastButtonPressed.ElapsedMilliseconds < 150f)
+        if (
+            Input.GetKeyDown(QuickSell.KeybindFlea.Value.MainKey)
+            && GridItemHandler.HoveredItem is not null
+            && !CommonUtils.TextboxActive()
+        )
+        {
+            _currentTask = QuickSellController.UIFixesHandlerAsync(QuickSellController.SellFleaAsync, GridItemHandler.HoveredItem);
+        }
+        else if (
+            Input.GetKeyDown(QuickSell.KeybindTraders.Value.MainKey)
+            && GridItemHandler.HoveredItem is not null
+            && !CommonUtils.TextboxActive()
+        )
+        {
+            _currentTask = QuickSellController.UIFixesHandlerAsync(QuickSellController.SellTraderAsync, GridItemHandler.HoveredItem);
+        }
+        else
         {
             return;
         }
 
-        if (Input.GetKeyDown(QuickSell.KeybindFlea.Value.MainKey))
-        {
-            var item = GridItemHandler.HoveredItem;
-            if (item == null)
-            {
-                return;
-            }
-
-            _currentTask = QuickSellController.UIFixesHandlerAsync(QuickSellController.SellFleaAsync, item);
-            _lastButtonPressed.Restart();
-            GridItemHandler.HoveredItem = null;
-            return;
-        }
-
-        if (Input.GetKeyDown(QuickSell.KeybindTraders.Value.MainKey))
-        {
-            var item = GridItemHandler.HoveredItem;
-            if (item == null)
-            {
-                return;
-            }
-
-            _currentTask = QuickSellController.UIFixesHandlerAsync(QuickSellController.SellTraderAsync, item);
-            _lastButtonPressed.Restart();
-            GridItemHandler.HoveredItem = null;
-        }
+        _debounce = Time.time + DebounceInterval;
+        GridItemHandler.HoveredItem = null;
     }
 }

@@ -22,8 +22,8 @@ public static class QuickSellController
     private static readonly MongoID _euroTpl = new("569668774bdc2da2298b4568");
 
     private static TarkovApplication TarkovApplication => ClientAppUtils.GetMainApp();
-    private static MainMenuControllerClass MainMenu => _mainMenuControllerClassField(TarkovApplication);
-    private static ISession Session => TarkovApplication.GetClientBackEndSession();
+    private static MainMenuShowOperation MainMenu => _menuOperationField(TarkovApplication);
+    private static IEftSession Session => TarkovApplication.GetClientBackEndSession();
 
     public static Task UIFixesHandlerAsync(Func<Item, Task> callback, Item item)
     {
@@ -51,7 +51,7 @@ public static class QuickSellController
         _tradingItemRefArray[0] = new TradingItemReference { Item = item, Count = item.StackObjectsCount };
 
         var tcs = new TaskCompletionSource<IResult>();
-        bestTrader.ITraderInteractions.ConfirmSell(bestTrader.Id, _tradingItemRefArray, price, tcs.SetResult);
+        bestTrader._trading.ConfirmSell(bestTrader.Id, _tradingItemRefArray, price, tcs.SetResult);
 
         var sellResult = await tcs.Task;
         if (sellResult.Succeed)
@@ -69,10 +69,10 @@ public static class QuickSellController
             return;
         }
 
-        var inventoryControllerClass = MainMenu.InventoryController;
-        if (inventoryControllerClass == null)
+        var inventoryController = MainMenu.InventoryController;
+        if (inventoryController is null)
         {
-            CommonUtils.SendError("Could not load inventoryControllerClass");
+            CommonUtils.SendError("Inventory controller is not available");
             return;
         }
 
@@ -89,8 +89,8 @@ public static class QuickSellController
             return;
         }
 
-        var lootItemClass = new CompoundItem[] { inventoryControllerClass.Inventory.Stash };
-        var helper = new RagfairOfferSellHelperClass(lootItemClass[0].Grids[0], inventoryControllerClass);
+        var lootItemClass = new CompoundItem[] { inventoryController.Inventory.Stash };
+        var helper = new RagfairNewOfferContext(lootItemClass[0].Grids[0], inventoryController);
         if (!helper.HighlightedAtRagfair(item))
         {
             CommonUtils.SendError("Item cannot be sold on the flea");
@@ -126,7 +126,7 @@ public static class QuickSellController
             {
                 QuickSell.FleaOffer.Min => (int)(prices.min),
                 QuickSell.FleaOffer.Ave => (int)(prices.avg * QuickSell.PriceModifier.Value),
-                _ => throw new InvalidEnumArgumentException($"{QuickSell.FleaOfferValue.Value.ToString()} is invalid!"),
+                _ => throw new InvalidEnumArgumentException($"{QuickSell.FleaOfferValue.Value} is unrecognized!"),
             };
         }
 
@@ -149,7 +149,7 @@ public static class QuickSellController
 
     private static readonly string[] _itemIdsArray = [string.Empty];
 
-    private static readonly GClass2335[] _requirementsArray = [new() { _tpl = _roubleTpl, onlyFunctional = true }];
+    private static readonly BarterTemplate[] _requirementsArray = [new() { _tpl = _roubleTpl, onlyFunctional = true }];
 
     private static Task<IResult> PostOnFleaAsync(Item item, int itemSoldFor)
     {
@@ -162,13 +162,13 @@ public static class QuickSellController
     }
 
     // Returns Trader with best offer or null if unsellable
-    private static TraderClass SelectTrader(Item item, out TraderClass.GStruct300? bestOffer)
+    private static Trader SelectTrader(Item item, out Trader.ItemPrice? bestOffer)
     {
         bestOffer = null;
         var bestPrice = int.MinValue;
-        TraderClass bestTrader = null;
+        Trader bestTrader = null;
 
-        foreach (var trader in (List<TraderClass>)Session.Traders)
+        foreach (var trader in (List<Trader>)Session.Traders)
         {
             if (!IsTraderAvailable(trader))
             {
@@ -176,13 +176,12 @@ public static class QuickSellController
             }
 
             var offer = trader.GetUserItemPrice(item);
-
-            if (offer == null)
+            if (offer is null)
             {
                 continue;
             }
 
-            var price = NormalizeOffer(offer);
+            var price = NormalizeOffer(offer.Value);
             if (bestPrice >= price)
             {
                 continue;
@@ -195,21 +194,21 @@ public static class QuickSellController
         return bestTrader;
     }
 
-    private static int NormalizeOffer(TraderClass.GStruct300? offer)
+    private static int NormalizeOffer(Trader.ItemPrice offer)
     {
-        var offerCurrencyId = offer!.Value.CurrencyId!.Value;
+        var offerCurrencyId = offer.CurrencyId!.Value;
         if (offerCurrencyId == _dollarTpl)
         {
-            return ConversionUtils.ConvertFromUsd(offer.Value.Amount);
+            return ConversionUtils.ConvertFromUsd(offer.Amount);
         }
         if (offerCurrencyId == _euroTpl)
         {
-            return ConversionUtils.ConvertFromEur(offer.Value.Amount);
+            return ConversionUtils.ConvertFromEur(offer.Amount);
         }
-        return offer.Value.Amount;
+        return offer.Amount;
     }
 
-    private static bool IsTraderAvailable(TraderClass trader)
+    private static bool IsTraderAvailable(Trader trader)
     {
         var isAvailable = trader.Info.Available && !trader.Info.Disabled && trader.Info.Unlocked && !trader.Settings.AvailableInRaid;
         if (!isAvailable)
@@ -235,6 +234,8 @@ public static class QuickSellController
         Singleton<GUISounds>.Instance.PlayUISound(EUISoundType.TradeOperationComplete);
     }
 
-    private static readonly AccessTools.FieldRef<TarkovApplication, MainMenuControllerClass> _mainMenuControllerClassField =
-        AccessTools.FieldRefAccess<TarkovApplication, MainMenuControllerClass>("mainMenuControllerClass");
+    private static readonly AccessTools.FieldRef<TarkovApplication, MainMenuShowOperation> _menuOperationField = AccessTools.FieldRefAccess<
+        TarkovApplication,
+        MainMenuShowOperation
+    >("_menuOperation");
 }

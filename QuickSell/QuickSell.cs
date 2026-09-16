@@ -3,38 +3,32 @@ using System.Collections.Generic;
 using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
-using BepInEx.Logging;
 using QuickSell.Components;
 using QuickSell.Utils;
 using SPT.Reflection.Patching;
+using SPT.Reflection.Utils;
 using UnityEngine;
-
-#pragma warning disable CA2211
 
 namespace QuickSell;
 
-// Original author: Tadikas
-[BepInPlugin("com.ozen.quicksell", "Quick Sell (Custom)", "2.0.0")]
-[BepInDependency("Tyfon.UIFixes", BepInDependency.DependencyFlags.SoftDependency)]
+[BepInPlugin("com.ozen.quicksell", "Quick Sell", "2.1.0")]
+[BepInDependency("com.tyfon.uifixes", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.swiftxp.spt.showmethemoney", BepInDependency.DependencyFlags.SoftDependency)]
 public class QuickSell : BaseUnityPlugin
 {
-    public static ManualLogSource LogSource;
-
-    public static ConfigEntry<float> PriceModifier;
-    public static ConfigEntry<bool> IgnoreFleaCapacity;
-    public static ConfigEntry<FleaOffer> FleaOfferValue;
-    public static ConfigEntry<KeyboardShortcut> KeybindTraders;
-    public static ConfigEntry<KeyboardShortcut> KeybindFlea;
-
-    private static ConfigEntry<string> _tradersToIgnore;
-    private static ConfigEntry<bool> _enableKeybinds;
+    public static ConfigEntry<float> PriceModifier { get; private set; }
+    public static ConfigEntry<bool> IgnoreFleaCapacity { get; private set; }
+    public static ConfigEntry<FleaOffer> FleaOfferValue { get; private set; }
+    public static ConfigEntry<KeyboardShortcut> KeybindTraders { get; private set; }
+    public static ConfigEntry<KeyboardShortcut> KeybindFlea { get; private set; }
+    public static ConfigEntry<bool> EnableKeybinds { get; private set; }
 
     public static readonly List<string> IgnoredTraders = [];
+    private static ConfigEntry<string> _tradersToIgnore;
 
     private void Awake()
     {
-        LogSource = Logger;
+        L.SetLogger(Logger);
 
         var patchManager = new PatchManager(this, true);
         patchManager.EnablePatches();
@@ -79,7 +73,7 @@ public class QuickSell : BaseUnityPlugin
                 new ConfigurationManagerAttributes { Order = 4 }
             )
         );
-        _enableKeybinds = Config.Bind(
+        EnableKeybinds = Config.Bind(
             "General",
             "Keybinds",
             true,
@@ -99,22 +93,21 @@ public class QuickSell : BaseUnityPlugin
         );
 
         _tradersToIgnore.SettingChanged += OnTradersToIgnoreChanged;
-        _enableKeybinds.SettingChanged += OnKeybindsConfigChanged;
+        EnableKeybinds.SettingChanged += OnKeybindsConfigChanged;
 
         OnTradersToIgnoreChanged(null, null);
-        OnKeybindsConfigChanged(null, null);
     }
 
-    private void OnKeybindsConfigChanged(object sender, EventArgs e)
+    private static void OnKeybindsConfigChanged(object sender, EventArgs e)
     {
-        switch (_enableKeybinds.Value)
+        switch (EnableKeybinds.Value)
         {
             case true:
-                gameObject.GetOrAddComponent<QuickSellComponent>();
+                ClientAppUtils.GetMainApp().GetOrAddComponent<QuickSellComponent>();
                 break;
             case false:
             {
-                if (gameObject.TryGetComponent<QuickSellComponent>(out var component))
+                if (ClientAppUtils.GetMainApp().TryGetComponent<QuickSellComponent>(out var component))
                 {
                     Destroy(component);
                 }
