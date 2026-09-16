@@ -30,8 +30,7 @@ public class QuickSellComponent : MonoBehaviour
         }
 #pragma warning restore CS0618 // Type or member is obsolete
 
-        if (Singleton<MenuUI>.Instantiated &&
-            Singleton<MenuUI>.Instance.HideoutAreaTransferItemsScreen.isActiveAndEnabled)
+        if (Singleton<MenuUI>.Instantiated && Singleton<MenuUI>.Instance.HideoutAreaTransferItemsScreen.isActiveAndEnabled)
         {
             return;
         }
@@ -43,7 +42,7 @@ public class QuickSellComponent : MonoBehaviour
 
         if (Input.GetKeyDown(QuickSell.KeybindFlea.Value.MainKey))
         {
-            Item item = GridItemHandler.HoveredItem;
+            var item = GridItemHandler.HoveredItem;
             if (item == null)
             {
                 return;
@@ -57,7 +56,7 @@ public class QuickSellComponent : MonoBehaviour
 
         if (Input.GetKeyDown(QuickSell.KeybindTraders.Value.MainKey))
         {
-            Item item = GridItemHandler.HoveredItem;
+            var item = GridItemHandler.HoveredItem;
             if (item == null)
             {
                 return;

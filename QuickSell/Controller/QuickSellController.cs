@@ -97,8 +97,13 @@ public static class QuickSellController
             return;
         }
 
-        if (!QuickSell.IgnoreFleaCapacity.Value &&
-            (ragFairClass.MyOffersCount /*currentOffers*/ >= ragFairClass.GetMaxOffersCount(ragFairClass.MyRating) /*maxOffers*/))
+        if (
+            !QuickSell.IgnoreFleaCapacity.Value
+            && (
+                ragFairClass.MyOffersCount /*currentOffers*/
+                >= ragFairClass.GetMaxOffersCount(ragFairClass.MyRating) /*maxOffers*/
+            )
+        )
         {
             CommonUtils.SendError("You have reached the maximum number of offers");
             return;
@@ -121,7 +126,7 @@ public static class QuickSellController
             {
                 QuickSell.FleaOffer.Min => (int)(prices.min),
                 QuickSell.FleaOffer.Ave => (int)(prices.avg * QuickSell.PriceModifier.Value),
-                _ => throw new InvalidEnumArgumentException($"{QuickSell.FleaOfferValue.Value.ToString()} is invalid!")
+                _ => throw new InvalidEnumArgumentException($"{QuickSell.FleaOfferValue.Value.ToString()} is invalid!"),
             };
         }
 
@@ -144,14 +149,7 @@ public static class QuickSellController
 
     private static readonly string[] _itemIdsArray = [string.Empty];
 
-    private static readonly GClass2335[] _requirementsArray =
-    [
-        new()
-        {
-            _tpl = _roubleTpl,
-            onlyFunctional = true
-        }
-    ];
+    private static readonly GClass2335[] _requirementsArray = [new() { _tpl = _roubleTpl, onlyFunctional = true }];
 
     private static Task<IResult> PostOnFleaAsync(Item item, int itemSoldFor)
     {
@@ -167,19 +165,28 @@ public static class QuickSellController
     private static TraderClass SelectTrader(Item item, out TraderClass.GStruct300? bestOffer)
     {
         bestOffer = null;
-        int bestPrice = int.MinValue;
+        var bestPrice = int.MinValue;
         TraderClass bestTrader = null;
 
         foreach (var trader in (List<TraderClass>)Session.Traders)
         {
-            if (!IsTraderAvailable(trader)) continue;
+            if (!IsTraderAvailable(trader))
+            {
+                continue;
+            }
 
             var offer = trader.GetUserItemPrice(item);
 
-            if (offer == null) continue;
+            if (offer == null)
+            {
+                continue;
+            }
 
             var price = NormalizeOffer(offer);
-            if (bestPrice >= price) continue;
+            if (bestPrice >= price)
+            {
+                continue;
+            }
 
             bestOffer = offer;
             bestPrice = price;
@@ -190,7 +197,7 @@ public static class QuickSellController
 
     private static int NormalizeOffer(TraderClass.GStruct300? offer)
     {
-        MongoID offerCurrencyId = offer!.Value.CurrencyId!.Value;
+        var offerCurrencyId = offer!.Value.CurrencyId!.Value;
         if (offerCurrencyId == _dollarTpl)
         {
             return ConversionUtils.ConvertFromUsd(offer.Value.Amount);
@@ -204,16 +211,18 @@ public static class QuickSellController
 
     private static bool IsTraderAvailable(TraderClass trader)
     {
-        bool isAvailable = trader.Info.Available &&
-                           !trader.Info.Disabled &&
-                           trader.Info.Unlocked &&
-                           !trader.Settings.AvailableInRaid;
-        if (!isAvailable) return false;
+        var isAvailable = trader.Info.Available && !trader.Info.Disabled && trader.Info.Unlocked && !trader.Settings.AvailableInRaid;
+        if (!isAvailable)
+        {
+            return false;
+        }
 
         foreach (var ignoredTrader in QuickSell.IgnoredTraders)
         {
-            if (ignoredTrader.Equals(trader.Id, StringComparison.OrdinalIgnoreCase) ||
-                ignoredTrader.Equals(trader.LocalizedName, StringComparison.OrdinalIgnoreCase))
+            if (
+                ignoredTrader.Equals(trader.Id, StringComparison.OrdinalIgnoreCase)
+                || ignoredTrader.Equals(trader.LocalizedName, StringComparison.OrdinalIgnoreCase)
+            )
             {
                 return false;
             }
@@ -221,8 +230,10 @@ public static class QuickSellController
         return true;
     }
 
-    private static void PlaySellSound() =>
+    private static void PlaySellSound()
+    {
         Singleton<GUISounds>.Instance.PlayUISound(EUISoundType.TradeOperationComplete);
+    }
 
     private static readonly AccessTools.FieldRef<TarkovApplication, MainMenuControllerClass> _mainMenuControllerClassField =
         AccessTools.FieldRefAccess<TarkovApplication, MainMenuControllerClass>("mainMenuControllerClass");

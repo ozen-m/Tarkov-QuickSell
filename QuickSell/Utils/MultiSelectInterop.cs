@@ -9,7 +9,7 @@ using HarmonyLib;
 namespace QuickSell.Utils;
 
 /// <summary>
-/// Provides access to UI Fixes' multiselect functionality. 
+/// Provides access to UI Fixes' multiselect functionality.
 /// </summary>
 internal static class MultiSelect
 {
@@ -63,11 +63,15 @@ internal static class MultiSelect
 
     private static bool Loaded()
     {
-        if (_uiFixesLoaded.HasValue) return _uiFixesLoaded.Value;
+        if (_uiFixesLoaded.HasValue)
+        {
+            return _uiFixesLoaded.Value;
+        }
 
-        bool present = Chainloader.PluginInfos.TryGetValue("com.tyfon.uifixes", out var pluginInfo) ||
-                       Chainloader.PluginInfos.TryGetValue("Tyfon.UIFixes", out pluginInfo); // TODO: Remove in 4.1.x
-        bool correctVersion = present && pluginInfo.Metadata.Version >= _requiredVersion;
+        var present =
+            Chainloader.PluginInfos.TryGetValue("com.tyfon.uifixes", out var pluginInfo)
+            || Chainloader.PluginInfos.TryGetValue("Tyfon.UIFixes", out pluginInfo); // TODO: Remove in 4.1.x
+        var correctVersion = present && pluginInfo.Metadata.Version >= _requiredVersion;
         _uiFixesLoaded = present && correctVersion;
 
         if (_uiFixesLoaded.Value)
@@ -93,7 +97,9 @@ internal static class MultiSelect
 
         if (present && !correctVersion)
         {
-            QuickSell.LogSource.LogWarning($"UI Fixes {pluginInfo.Metadata.Version} is present but {_requiredVersion} is required, interop will not work");
+            QuickSell.LogSource.LogWarning(
+                $"UI Fixes {pluginInfo.Metadata.Version} is present but {_requiredVersion} is required, interop will not work"
+            );
         }
 
         return _uiFixesLoaded.Value;
