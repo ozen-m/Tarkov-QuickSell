@@ -1,18 +1,21 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <RootNamespace>QuickSell</RootNamespace>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <LangVersion>latest</LangVersion>
+    <LangVersion>preview</LangVersion>
+    <RootNamespace>QuickSell</RootNamespace>
     <Version>2.0.0</Version>
     <Authors>ozen</Authors>
-    <AssemblyName>$(Authors)-$(RootNamespace)</AssemblyName>
+    <AssemblyName>$(Authors).$(RootNamespace)</AssemblyName>
+    <RepositoryUrl>https://github.com/ozen-m/SPT-QuickSell</RepositoryUrl>
+    <DebugType>portable</DebugType>
+    <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory)=/src/</PathMap>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Unity.Analyzers" Version="1.25.*-*" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.*-*" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="17.14.*-*" PrivateAssets="all" />
-    <PackageReference Include="RoR2.BepInEx.Analyzers" Version="1.0.*-*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Unity.Analyzers" Version="1.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.*" PrivateAssets="all" />
+    <PackageReference Include="RoR2.BepInEx.Analyzers" Version="1.0.*" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
@@ -78,11 +81,13 @@
 
   <Target Name="SetOutput" AfterTargets="Build">
     <PropertyGroup>
-      <DestDir>BepInEx\plugins</DestDir>
+      <DestDir>BepInEx\plugins\$(Authors).$(SolutionName)</DestDir>
+      <!--      <DestDir Condition="'$(Configuration)' == 'Debug'">BepInEx\scripts\</DestDir>-->
     </PropertyGroup>
     <ItemGroup>
-      <ModRoot Include="$(TargetPath)" />
-      <PDB Include="$(TargetDir)$(TargetName).pdb" Condition="'$(Configuration)' != 'Release'" />
+      <OutputDLL Include="$(TargetPath)" />
+      <OutputDLL Include="$(TargetDir)$(TargetName).pdb" />
+      <OutputDLL Include="..\LICENSE" />
     </ItemGroup>
   </Target>
 </Project>
